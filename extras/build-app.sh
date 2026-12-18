@@ -30,10 +30,19 @@ PLIST
 cat > "$APP/Contents/MacOS/launch" <<'SH'
 #!/bin/sh
 PROFILE="$HOME/Library/Application Support/AppleMusicFix/music-novagva.sb"
-if pgrep -f "/System/Applications/Music.app/Contents/MacOS/Music" >/dev/null 2>&1; then
-  exec /usr/bin/osascript -e 'tell application "Music" to activate'
+MUSIC="/System/Applications/Music.app/Contents/MacOS/Music"
+if pgrep -f "$MUSIC" >/dev/null 2>&1; then
+  /usr/bin/osascript -e 'tell application "Music" to quit' >/dev/null 2>&1
+  i=0
+  while [ $i -lt 12 ]; do
+    pgrep -f "$MUSIC" >/dev/null 2>&1 || break
+    sleep 0.5
+    i=$((i+1))
+  done
+  pkill -f "$MUSIC" >/dev/null 2>&1
+  sleep 1
 fi
-/usr/bin/sandbox-exec -f "$PROFILE" /System/Applications/Music.app/Contents/MacOS/Music >/dev/null 2>&1 &
+/usr/bin/sandbox-exec -f "$PROFILE" "$MUSIC" >/dev/null 2>&1 &
 sleep 3
 /usr/bin/osascript -e 'tell application "Music" to activate' >/dev/null 2>&1
 exit 0

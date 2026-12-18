@@ -1,14 +1,14 @@
 # Required kexts and downloads
 
-No binaries are bundled here. Versions below are the ones this build was verified with (macOS Tahoe 26.7.1, 25G241).
+No binaries are bundled here. Versions below are the ones this build was verified with (macOS Tahoe 26.7.3, 25G342).
 
 ## Graphics
 
 | Kext | Version | Source | Notes |
 |---|---|---|---|
-| WhateverXe.kext | 0.8.3 (custom build) | [jkbuha/WhateverXe](https://github.com/jkbuha/WhateverXe) branch `xps-unified` | Upstream 0.8.3 + RPL-P/ADL-H eDP admission. Build with the steps below; the upstream 0.8.3 RELEASE binary does **not** pass the A7AA preflight on this board. |
+| WhateverXe.kext | 0.8.3 (custom build) | [jkbuha/WhateverXe](https://github.com/jkbuha/WhateverXe) branch `xps-unified` | Upstream 0.8.3 + RPL-P/ADL-H eDP admission. Build with the steps below; official 0.8.3 RELEASE does **not** pass the A7AA preflight on this board, and official 0.9.0 gives a black screen. |
 | AMFIAnchor.kext / AMFIAnchorInjector.kext | 0.1.2 | Ships with WhateverXe 0.8.3 (README "AMFIAnchor setup") | Required by WhateverXe 0.8.3. |
-| AppleIntelTGLCompat / AppleIntelTGLGraphics / AppleIntelTGLGraphicsFramebuffer | 0.8.1 / 16.0.0 | [WhateverXe-Graphics 0.4.4 pkg](https://github.com/b00t0x/WhateverXe-Graphics/releases/tag/v0.4.4) | Apple binaries; **install via the pkg, do not redistribute**. Reinstall after every macOS update. |
+| AppleIntelTGLCompat / AppleIntelTGLGraphics / AppleIntelTGLGraphicsFramebuffer | 0.8.1 / 16.0.0 | [WhateverXe-Graphics 0.4.4 pkg](https://github.com/b00t0x/WhateverXe-Graphics/releases/tag/v0.4.4) | Apple binaries; **install via the pkg, do not redistribute**. Must match the WEX build: 0.4.4 for the jkbuha 0.8.3 build, 0.4.6 for official 0.9.0. |
 
 Build of the patched WhateverXe (macOS host with Xcode CLT and Python 3.9+):
 
@@ -25,6 +25,10 @@ cd WhateverXe && python3 tools/build.py --release
 ```
 
 Boot argument required for this build: `-wex-edp-keep`.
+
+Official 0.9.0 + Graphics 0.4.6 was tested on this machine and produces a black screen after the Apple logo (issue [#357](https://github.com/b00t0x/WhateverXe/issues/357)). Do not use it unless upstream adds A7AA eDP support.
+
+`CpuTopologyRebuild.kext` is present in `Kexts/` but **disabled**: it hangs this Raptor Lake-H Refresh (0xBA) at OpenCore start with either `ctrsmt=full` or `ctrsmt=off`.
 
 ## Wi-Fi / Bluetooth
 
@@ -44,8 +48,19 @@ ForbiddenItlwm needs the full AWDL boot-arg set from its `docs/BOOT-FLAGS.md`; t
 |---|---|---|
 | AppleALC.kext | 1.9.x | [acidanthera/AppleALC](https://github.com/acidanthera/AppleALC) |
 | SimpleHDA.kext | 1.0.1 (Tahoe) | [laobamac/SimpleHDA](https://github.com/laobamac/SimpleHDA) — restores AppleHDA on Tahoe |
+| HP250Dmic.kext | 0.1.0 (custom, `com.tarekwasfy.HP250Dmic`) | Not public; built from TGLDmic + LatSOFAudio for this machine (`IOPCIPrimaryMatch 0x51ca8086`, secondary `0x24131d72`). Publishes `HP 250 G10 Internal Microphone`. |
 
 `SimpleHDA` is required on Tahoe because the system no longer ships `AppleHDA.kext`; it must be loaded **after** AppleALC. Requires `Kernel > Quirks > DisableLinkeditJettison = true` (already set in this config).
+
+`HP250Dmic` allocates its ring buffer from physically contiguous memory below 4 GB. When that fails (`BootResult = "FAIL DMA alloc (<4GB contiguous)"`), the device stays listed but its engine fails to start (`0xe00002c0`); reboot restores it.
+
+## Xiaomi WMI hotkeys (custom)
+
+| Item | Source |
+|---|---|
+| `WMIKeys.kext` 1.6.0 | Source and build notes in [extras/wmi-keys/](../extras/wmi-keys/README.md) |
+| `SSDT-REVF.aml` | Compiled from `extras/wmi-keys/SSDT-REVF.dsl`; adds `REVF` (returns WMID `EVFN`) |
+| `WMIKeysDaemon` | [extras/wmi-keys/WMIKeysDaemon.m](../extras/wmi-keys/WMIKeysDaemon.m) — LaunchAgent, maps keys to MediaRemote/Siri/Control Center |
 
 ## Input
 
